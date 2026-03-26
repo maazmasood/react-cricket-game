@@ -1,0 +1,92 @@
+Cricket Blitz (2D Batting Game) - React Port
+=============================================
+
+Student Details (for sticky notes on screenshots)
+--------------------------------------------------
+Name: <YOUR_NAME>
+Roll Number: <YOUR_ROLL_NUMBER>
+Section: <YOUR_SECTION>
+
+
+Screenshots (Full-screen Gameplay)
+-----------------------------------
+Instruction: Each screenshot must be full-screen and include a visible sticky note showing the Name, Roll Number, and Section listed above.
+
+1. Aggressive batting in action
+   - Insert screenshot: Screenshot_1_Aggressive.png
+
+2. Defensive batting in action
+   - Insert screenshot: Screenshot_2_Defensive.png
+
+3. Power bar visible during gameplay
+   - Insert screenshot: Screenshot_3_PowerBar.png
+
+4. Scoreboard updates reflecting game progress
+   - Insert screenshot: Screenshot_4_Scoreboard.png
+
+5. Game over screen
+   - Insert screenshot: Screenshot_5_GameOver.png
+
+
+Brief Explanation
+------------------
+
+1) Game Logic and Working Mechanism
+- The game is a simple 2D cricket innings with:
+  - Batting styles: `Aggressive` and `Defensive`
+  - Total balls: 12 (`TOTAL_BALLS`)
+  - Total wickets: 2 (`TOTAL_WICKETS`)
+- The app runs as a small state machine controlled by `phase`:
+  - `idle`: user clicks “Deliver Ball”
+  - `bowling`: the ball animates from bowler end to batsman end
+  - `ready`: the power bar slider moves back and forth
+  - `animating`: user hits the shot; bat swing + ball hit animation plays
+  - `result`: run/wicket outcome is shown (popup + commentary)
+  - `gameover`: innings ends and “Play Again” appears
+- Each batting style defines an ordered list of possible outcomes (W, 0, 1, 2, 3, 4, 6).
+  - Every outcome has:
+    - `runs` (how many runs to add, or 0 for W)
+    - `prob` (its probability weight)
+
+
+2) Mapping of Probabilities to the Power Bar
+- The power bar is made of segments whose widths directly represent the probability weights:
+  - In `PowerBar`, each segment has:
+    - `width = seg.prob * 100%`
+    - displayed legend/probability text based on `seg.prob`
+- When the user clicks “Play Shot!”:
+  - The current slider position (`sliderPos`, in range 0..1) is used.
+  - The code walks through the segments and builds a cumulative probability:
+    - `cumulative += seg.prob`
+    - the selected outcome is the first segment where `sliderPos <= cumulative`
+- That means:
+  - Small slider values bias towards earlier (lower cumulative) segments
+  - Larger slider values bias towards later segments
+  - The actual selection distribution is determined by the segment probability ordering/weights
+
+
+3) Implementation of Animations
+- Slider animation (power bar):
+  - Implemented with `requestAnimationFrame` while `phase === 'ready'`.
+  - The slider value bounces between 0 and 1 to simulate “timing power”.
+
+- Bowling animation (ball moving toward batsman):
+  - Implemented with a `setInterval` loop during the `bowling` phase.
+  - The ball’s `y` position interpolates from a start Y to an end Y.
+
+- Shot animation (bat swing + ball reaction):
+  - When “Play Shot!” is clicked:
+    - `setSwinging(true)` triggers the batsman SVG rotation change.
+    - A second `setInterval` updates the ball position based on the selected outcome:
+      - Wicket: ball moves slightly “up”
+      - Runs: ball moves diagonally, scaled by `chosen.runs`
+
+- Wicket/stump animation:
+  - The `Stumps` component adds the `out` class when `stumpsOut === true`.
+  - CSS keyframes (`@keyframes stumpFly`) animate the stumps falling.
+
+- Result/commentary visibility:
+  - Result popup and commentary box use CSS transitions controlled by boolean state:
+    - `showResult` / `showCommentary`
+  - They appear during `result` and disappear after short timeouts.
+
